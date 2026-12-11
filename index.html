@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BuildAll Songs</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.ico">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#8c7bff">
+<style>
+:root{--bg:#14151c;--panel:#1f212c;--ink:#f1f1f6;--soft:#a5a8ba;--accent:#8c7bff;--accent2:#35d0ba;--line:#353849;--onacc:#fff;--head:'Segoe UI',system-ui,sans-serif;--body:'Segoe UI',system-ui,sans-serif;--radius:12px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);min-height:100vh;transition:background .4s,color .4s}
+header{position:relative;min-height:230px;overflow:hidden;border-bottom:4px solid var(--accent)}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+.hwrap{position:relative;max-width:1250px;margin:0 auto;padding:24px 18px}
+h1{font-family:var(--head);font-size:clamp(30px,5vw,54px);margin:0;color:#fff;text-shadow:0 3px 12px #000b}
+#tag{color:#fff;text-shadow:0 2px 8px #000;margin:4px 0 14px}
+.genrebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:9px 12px}
+textarea{width:100%;background:var(--bg);resize:none;overflow:hidden;line-height:26px;white-space:pre;overflow-x:auto}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--onacc);font-weight:700}
+.chip{padding:6px 12px;font-size:14px}
+.chip.on{background:var(--accent);color:var(--onacc);border-color:var(--accent)}
+main{max-width:1250px;margin:0 auto;padding:18px;display:grid;grid-template-columns:290px 1fr 300px;gap:16px;align-items:start}
+main>aside:last-child{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+@media(max-width:1000px){main{grid-template-columns:1fr}main>aside:last-child{position:static;max-height:none}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+h2{font-family:var(--head);margin:0 0 10px;font-size:20px;color:var(--accent)}
+h3{margin:14px 0 6px;font-size:15px;color:var(--accent2)}
+.small{font-size:13px;color:var(--soft)}
+.step{border-left:4px solid var(--accent);padding:6px 10px;margin:6px 0;background:var(--bg);border-radius:6px}
+.step b{display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>.grow{flex:1;min-width:140px}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-top:12px}
+.sec header{all:unset;display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.sec header strong{font-family:var(--head);font-size:18px;color:var(--accent);flex:1}
+.sec header button{padding:3px 9px;font-size:13px}
+.ed{display:grid;grid-template-columns:1fr 58px;gap:8px}
+.meta{font-size:13px;color:var(--soft);line-height:26px;padding-top:10px;white-space:pre}
+.meta b{color:var(--accent2);display:inline-block;width:18px}
+.words{display:flex;flex-wrap:wrap;gap:6px}
+.words button{padding:4px 9px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <svg id="scene" viewBox="0 0 1200 230" preserveAspectRatio="xMidYMid slice"></svg>
+  <div class="hwrap">
+    <h1 id="title">BuildAll Songs</h1>
+    <div id="tag"></div>
+    <div class="genrebar">
+      <input id="genreIn" list="genreList" placeholder="Type a genre (e.g. country)">
+      <datalist id="genreList"></datalist>
+      <button class="main" id="addGenre">Add</button>
+      <span id="chips" class="genrebar"></span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <aside class="panel">
+    <h2 id="formTitle">How it's formed</h2>
+    <select id="formSel" style="width:100%"></select>
+    <div id="formInfo"></div>
+    <button class="main" id="useForm" style="width:100%;margin-top:10px">Use this structure</button>
+    <h3>Writing tips</h3>
+    <div id="tips"></div>
+  </aside>
+
+  <section>
+    <div class="panel">
+      <div class="row">
+        <input id="songTitle" class="grow" placeholder="Song title">
+        <select id="songs"></select>
+        <button id="newSong">New</button>
+        <button id="delSong">Delete</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <select id="addType"></select>
+        <button id="addSec">+ Section</button>
+        <button id="copyBtn">Copy</button>
+        <button id="saveTxt">Download song</button>
+        <button id="printBtn">Print</button>
+      </div>
+    </div>
+    <div id="sections"></div>
+  </section>
+
+  <aside class="panel">
+    <h2>Rhyme finder</h2>
+    <div class="row">
+      <input id="word" class="grow" placeholder="Word">
+      <button class="main" id="find">Rhyme</button>
+    </div>
+    <div class="small" style="margin-top:6px">Double-click a word in your lyrics to rhyme it.</div>
+    <div id="results"></div>
+  </aside>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+
+/* ---------- section types ---------- */
+const SEC={
+ 'Intro':'Sets the mood before the first words.',
+ 'Verse':'Tells the story. Same melody, new words each time.',
+ 'Pre-Chorus':'Builds tension and lifts into the chorus.',
+ 'Chorus':'The main idea and the title. Same words each time.',
+ 'Post-Chorus':'A short repeating tag after the chorus.',
+ 'Hook':'The catchiest repeated line or phrase.',
+ 'Refrain':'A repeated line that closes each verse.',
+ 'Bridge':'Something new: a twist, a new angle, a new melody.',
+ 'Breakdown':'Strips back or changes the rhythm before the last push.',
+ 'Solo':'Instrumental break.',
+ 'A Section':'The main melody. The title usually starts or ends it.',
+ 'B Section':'The contrasting middle.',
+ 'Drop':'The big instrumental payoff.',
+ 'Outro':'Winds the song down.'
+};
+const V='Verse',P='Pre-Chorus',C='Chorus',B='Bridge',I='Intro',O='Outro';
+const std=['Standard hit',[I,V,P,C,V,P,C,B,C,O]];
+const simple=['Verse / Chorus',[I,V,C,V,C,B,C,O]];
+const aaba=['AABA classic',['A Section','A Section','B Section','A Section']];
+
+/* ---------- genres ---------- */
+const G={
+ 'Country':{art:'country',tag:'Three chords and a true story',c:['#2a1a10','#3d2818','#fbeed5','#cdb08a','#e08a2e','#8fae5d','#6a482b','#1d1005'],head:"Rockwell,'Courier New',Georgia,serif",bpm:'70–130',chords:'G – C – D – G',
+  forms:[['Story song',[I,V,C,V,C,B,C,O]],['With pre-chorus',std[1]],['Story ballad with refrain',[V,'Refrain',V,'Refrain','Solo',V,'Refrain']]],
+  tips:['Use real details: a road name, a truck part, the time of day.','Verse 1 sets the scene, verse 2 moves time forward, the bridge changes how it feels.','Put the title in the first or last line of the chorus.','Write it the way you would say it to a friend.']},
+ 'Pop Country':{art:'country',tag:'Country heart, radio hook',c:['#231433','#352048','#fdf2ff','#c3aad0','#ff8a5c','#ffd166','#55386b','#230d05'],head:"Georgia,serif",bpm:'80–130',chords:'C – G – Am – F',
+  forms:[std,['Chorus first',[C,V,P,C,V,P,C,B,C]]],tips:['Reach the first chorus inside about 50 seconds.','Keep the chorus words simple enough to sing back.','Pair one country detail with a plain feeling.']},
+ 'Country Hip Hop':{art:'country',tag:'Dirt roads and heavy bass',c:['#14120c','#242014','#f7f1de','#b9ae8b','#d9a520','#c0452c','#4a4228','#171204'],head:"Impact,'Arial Black',sans-serif",bpm:'70–100 (or double time)',chords:'Am – F – C – G',
+  forms:[['Hook first',['Hook',V,'Hook',V,B,'Hook']],['Sung chorus, rapped verses',[I,C,V,C,V,B,C,O]]],tips:['Rap verses usually run 8 or 16 bars.','Use rhymes inside the line, not only at the end.','Sing the hook so it contrasts with the verses.']},
+ 'Pop':{art:'pop',tag:'Make it stick',c:['#1b0f2e','#2b1a47','#fff0fb','#c7a8d8','#ff4fa3','#46d9ff','#4b2f73','#fff'],head:"'Trebuchet MS',sans-serif",bpm:'90–130',chords:'C – G – Am – F',
+  forms:[std,['Hook heavy',[I,V,P,C,'Post-Chorus',V,P,C,'Post-Chorus',B,C,'Post-Chorus']]],tips:['One clear idea per song.','Make the chorus melody higher than the verse.','Repeat the title often.']},
+ 'Hip Hop':{art:'city',tag:'Bars and hooks',c:['#0d0d0f','#1b1b20','#f5f5f5','#a2a2ac','#ffc400','#e5383b','#33333c','#141000'],head:"Impact,'Arial Black',sans-serif",bpm:'70–100 / 130–160',chords:'Minor loop: Am – F – G – Em',
+  forms:[['16 and a hook',[I,'Hook',V,'Hook',V,'Hook',O]],['With bridge',[I,V,'Hook',V,'Hook',B,'Hook']]],tips:['A bar is one count of four; a verse is often 16 bars.','Stack multi-syllable rhymes.','Leave breathing room so the lines can be performed.']},
+ 'Rock':{art:'stage',tag:'Turn it up',c:['#120a0a','#211111','#fbeeee','#c39a9a','#e63232','#ff9f1c','#4a2424','#fff'],head:"Impact,'Arial Black',sans-serif",bpm:'110–150',chords:'E – D – A – E',
+  forms:[['Riff and chorus',[I,V,C,V,C,'Solo',B,C,O]],std],tips:['Build the song around a riff.','Use short, hard words in the chorus.','Let the solo or bridge raise the stakes.']},
+ 'Metal':{art:'stage',tag:'Heavy and loud',c:['#08080a','#15151a','#e8e8ee','#8f909c','#b3121f','#9aa3b2','#2c2d36','#fff'],head:"'Times New Roman',serif",bpm:'100–200',chords:'E5 – F5 – G5 – E5',
+  forms:[['With breakdown',[I,V,P,C,V,P,C,'Breakdown','Solo',C,O]]],tips:['Use vivid, concrete imagery.','Change the feel for the breakdown.','Make the chorus open and wide against tight verses.']},
+ 'R&B':{art:'city',tag:'Smooth and honest',c:['#150d24','#241638','#f8eefc','#b9a1c9','#c77dff','#ffb86b','#432a60','#1b0830'],head:"Georgia,serif",bpm:'60–100',chords:'Fmaj7 – Em7 – Dm7 – Cmaj7',
+  forms:[std,simple],tips:['Leave space for vocal runs.','Write intimate, direct lines to one person.','Near rhymes sound natural here.']},
+ 'Blues':{art:'city',tag:'Say it twice, then answer it',c:['#0a1628','#12233d','#eaf2ff','#93a9c9','#3d8bfd','#e0a458','#25406a','#fff'],head:"Georgia,serif",bpm:'60–120',chords:'12-bar: E E E E / A A E E / B A E B',
+  forms:[['12-bar blues',[I,V,V,'Solo',V,O]],aaba],tips:['Sing a line, repeat it, then answer it with a rhyme (AAB).','Each verse is 3 long lines over 12 bars.','A little humour goes a long way.']},
+ 'Folk':{art:'hills',tag:'Plain words, long memory',c:['#16231a','#223427','#f0f4e6','#a9baa0','#c9a227','#7fb685','#3d5743','#1a1300'],head:"Georgia,serif",bpm:'70–120',chords:'D – G – A – D',
+  forms:[['Refrain song',[V,'Refrain',V,'Refrain',V,'Refrain',V,'Refrain']],simple,aaba],tips:['Let the story carry it.','End each verse on the same line.','Name people and places.']},
+ 'Gospel':{art:'hills',tag:'Lift it up',c:['#1a1440','#2a2160','#fff8e1','#bcb2dd','#ffcc33','#ff7a59','#473b8c','#221800'],head:"Georgia,serif",bpm:'60–130',chords:'C – F – C – G – C',
+  forms:[['Verse, chorus, vamp',[I,V,C,V,C,B,C,'Hook',O]],['Hymn style',[V,'Refrain',V,'Refrain',V,'Refrain']]],tips:['Use call and response.','Build toward a repeated closing line.','Move from struggle to hope.']},
+ 'Reggae':{art:'beach',tag:'Ride the offbeat',c:['#0f2417','#173522','#fdf6d8','#b6c7a4','#ffd23f','#e4572e','#2f5a3b','#1d1500'],head:"'Trebuchet MS',sans-serif",bpm:'60–90',chords:'Am – G – Am – G',
+  forms:[simple],tips:['Accent beats 2 and 4.','Keep the chorus relaxed and repeatable.','Leave gaps for the bass to talk.']},
+ 'EDM':{art:'pop',tag:'Build it, drop it',c:['#04101c','#0a1d31','#eafcff','#8fb6c6','#00e5ff','#ff2bd6','#17405f','#00141a'],head:"'Trebuchet MS',sans-serif",bpm:'120–135',chords:'Am – F – C – G',
+  forms:[['Build and drop',[I,V,P,'Drop',V,P,'Drop',O]]],tips:['Use few words.','The pre-chorus is the build.','Make the key phrase work chopped up.']}
+};
+const DEF={art:'stage',tag:'Your genre, your rules',c:['#14151c','#1f212c','#f1f1f6','#a5a8ba','#8c7bff','#35d0ba','#353849','#fff'],head:"'Segoe UI',sans-serif",bpm:'60–140',chords:'C – G – Am – F',forms:[std,simple,aaba],tips:['Start with the title and the feeling.','Make the chorus say the main idea plainly.','Use the bridge for a new angle.']};
+
+/* ---------- scenes (drawn here) ---------- */
+function scene(type,a,b){
+ const sky=(x,y)=>`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${x}"/><stop offset="1" stop-color="${y}"/></linearGradient></defs><rect width="1200" height="230" fill="url(#g)"/>`;
+ let s='';
+ if(type==='country'){
+  s=sky('#3b2250','#e9873c')+'<circle cx="930" cy="150" r="62" fill="#ffd36b"/><path d="M0 170Q220 120 450 168T900 160T1200 150V230H0Z" fill="#6e3f22"/><path d="M0 195Q300 165 620 195T1200 188V230H0Z" fill="#33200f"/>';
+  s+='<g fill="#1d1108"><rect x="1050" y="105" width="62" height="70"/><path d="M1040 108L1081 76L1122 108Z"/><rect x="1130" y="95" width="26" height="80" rx="12"/></g><path d="M540 230L610 178L640 178L760 230Z" fill="#8b5a2f"/>';
+  for(let x=0;x<500;x+=55)s+=`<rect x="${x}" y="188" width="8" height="36" fill="#150c05"/>`;
+  s+='<path d="M0 198H500M0 212H500" stroke="#150c05" stroke-width="4"/>';
+ }else if(type==='city'){
+  s=sky('#07071a',b);
+  for(let i=0,x=0;x<1200;i++){const w=50+(i*37%45),h=60+(i*71%130);s+=`<rect x="${x}" y="${230-h}" width="${w}" height="${h}" fill="#0c0c16"/>`;
+   for(let y=240-h;y<220;y+=18)for(let k=8;k<w-8;k+=15)if((i+y+k)%4===0)s+=`<rect x="${x+k}" y="${y}" width="6" height="8" fill="${a}"/>`;x+=w+4;}
+ }else if(type==='stage'){
+  s=sky('#050505','#26070a');
+  [150,450,750,1050].forEach((x,i)=>s+=`<path d="M${x} 0L${x-130} 230H${x+130}Z" fill="${i%2?a:b}" opacity=".28"/>`);
+  for(let x=0;x<1220;x+=30)s+=`<circle cx="${x}" cy="${222-(x*7%17)}" r="17" fill="#000"/>`;
+ }else if(type==='pop'){
+  s=sky('#1a0b3b',a);
+  for(let i=0;i<60;i++){const h=20+(i*53%130);s+=`<rect x="${i*20+3}" y="${230-h}" width="13" height="${h}" rx="6" fill="${i%2?a:b}" opacity=".65"/>`;}
+ }else if(type==='beach'){
+  s=sky('#15617a','#f4a259')+'<circle cx="880" cy="140" r="55" fill="#ffd23f"/><rect y="170" width="1200" height="60" fill="#12626b"/><path d="M0 215Q300 190 620 230H0Z" fill="#e9c46a"/><path d="M120 225Q140 150 175 95" stroke="#3a2410" stroke-width="12" fill="none"/><path d="M175 95q-60-25-90 15q50-10 90-15q-30-55-80-45q45 15 80 45q25-55 85-40q-55 5-85 40q60-15 85 30q-35-30-85-30z" fill="#1e6b34"/>';
+ }else{
+  s=sky('#27415f','#d8b46a')+'<circle cx="900" cy="90" r="45" fill="#fff1b8"/><path d="M0 230V150L200 70L380 170L560 90L800 190L1000 110L1200 170V230Z" fill="#3b5a45"/><path d="M0 230V190Q300 140 600 200T1200 190V230Z" fill="#1f3326"/>';
+ }
+ return s;
+}
+
+/* ---------- storage ---------- */
+let songs=[],cur=0,genre='Country';
+try{const d=JSON.parse(localStorage.getItem('songwriter'));if(d&&d.songs.length){songs=d.songs;cur=d.cur||0}}catch(e){}
+const blank=g=>({title:'',genre:g,parts:getG(g).forms[0][1].map(t=>({type:t,text:''}))});
+function save(){try{localStorage.setItem('songwriter',JSON.stringify({songs,cur}))}catch(e){}}
+function getG(n){return G[n]||DEF}
+function findGenre(t){
+ const k=t.toLowerCase().replace(/[^a-z&]/g,'');
+ const alias={rnb:'R&B',rap:'Hip Hop',hiphop:'Hip Hop',countryrap:'Country Hip Hop',electronic:'EDM',dance:'EDM'};
+ return alias[k]||Object.keys(G).find(n=>n.toLowerCase().replace(/[^a-z&]/g,'')===k)||t.trim().replace(/\b\w/g,c=>c.toUpperCase());
+}
+
+/* ---------- theme ---------- */
+function setGenre(name){
+ genre=name;const g=getG(name),r=document.documentElement.style;
+ ['bg','panel','ink','soft','accent','accent2','line','onacc'].forEach((v,i)=>r.setProperty('--'+v,g.c[i]));
+ r.setProperty('--head',g.head);
+ $('scene').innerHTML=scene(g.art,g.c[4],g.c[5]);
+ $('title').textContent='BuildAll Songs · '+name;document.title='BuildAll Songs';
+ $('tag').textContent=g.tag;
+ $('formTitle').textContent=`How ${name} songs are formed`;
+ $('formSel').innerHTML=g.forms.map((f,i)=>`<option value="${i}">${f[0]}</option>`).join('');
+ $('tips').innerHTML=g.tips.map(t=>`<div class="step small">${t}</div>`).join('');
+ [...$('chips').children].forEach(b=>b.classList.toggle('on',b.textContent===name));
+ showForm();
+}
+function showForm(){
+ const g=getG(genre),f=g.forms[$('formSel').value||0];
+ $('formInfo').innerHTML=`<p class="small"><b>Tempo:</b> ${g.bpm} BPM<br><b>Common chords:</b> ${g.chords}</p>`+
+  f[1].map((t,i)=>`<div class="step"><b>${i+1}. ${t}</b><span class="small">${SEC[t]}</span></div>`).join('');
+}
+function pickGenre(t){
+ if(!t.trim())return;
+ const n=findGenre(t);setGenre(n);
+ const s=songs[cur];s.genre=n;
+ if(s.parts.every(p=>!p.text.trim()))s.parts=blank(n).parts;
+ save();render();
+}
+
+/* ---------- syllables and rhyme letters ---------- */
+function syl(w){
+ w=w.toLowerCase().replace(/[^a-z]/g,'');if(!w)return 0;
+ if(w.length<=3)return 1;
+ w=w.replace(/(?:[^laeiouy]es|[^laeiouytd]ed|[^laeiouy]e)$/,'').replace(/^y/,'');
+ return (w.match(/[aeiouy]{1,2}/g)||[]).length||1;
+}
+const lastWord=l=>((l.match(/[A-Za-z']+/g)||[]).pop()||'').toLowerCase().replace(/'/g,'');
+function tail(w){
+ const same={night:'ite',light:'ite',right:'ite',you:'oo',to:'oo',too:'oo',through:'oo',do:'oo',blue:'oo',love:'uv',above:'uv',of:'uv',me:'ee',be:'ee',free:'ee',sea:'ee'};
+ if(same[w])return same[w];
+ w=w.replace(/igh/g,'i').replace(/in$/,'ing');
+ if(w.length>3&&/[^aeiou]e$/.test(w))return w.match(/[aeiouy][^aeiouy]*e$/)?.[0]||w;
+ return w.match(/[aeiouy]+[^aeiouy]*$/)?.[0]||w;
+}
+function meta(text){
+ const keys=[];
+ return text.split('\n').map(l=>{
+  const w=lastWord(l);if(!w)return '';
+  const k=tail(w);let i=keys.indexOf(k);if(i<0)i=keys.push(k)-1;
+  const n=(l.match(/[A-Za-z']+/g)||[]).reduce((a,x)=>a+syl(x),0);
+  return `<b>${String.fromCharCode(65+i%26)}</b>${n}`;
+ }).join('\n');
+}
+
+/* ---------- editor ---------- */
+function render(){
+ const s=songs[cur];
+ $('songTitle').value=s.title;
+ $('songs').innerHTML=songs.map((x,i)=>`<option value="${i}">${esc(x.title||'Untitled '+(i+1))}</option>`).join('');
+ $('songs').value=cur;
+ const box=$('sections');box.innerHTML='';let v=0;
+ s.parts.forEach((p,i)=>{
+  const d=document.createElement('div');d.className='sec';
+  const name=p.type===V?'Verse '+(++v):p.type;
+  d.innerHTML=`<header><strong>${name}</strong><button title="Move up">▲</button><button title="Move down">▼</button><button title="Remove">✕</button></header>
+  <div class="small">${SEC[p.type]} <span>(Rhyme letter · syllables on the right)</span></div>
+  <div class="ed"><textarea wrap="off" spellcheck="true" placeholder="Write here..."></textarea><div class="meta"></div></div>`;
+  const ta=d.querySelector('textarea'),m=d.querySelector('.meta'),[up,dn,del]=d.querySelectorAll('button');
+  ta.value=p.text;
+  const fit=()=>{ta.rows=Math.max(4,ta.value.split('\n').length+1);m.innerHTML=meta(ta.value)};
+  ta.oninput=()=>{
+   p.text=ta.value;
+   if(p.type===C&&!p.own){s.parts.forEach((q,j)=>{if(j>i&&q.type===C&&!q.own){q.text=p.text;const o=box.children[j];o.querySelector('textarea').value=q.text;o.querySelector('textarea').rows=ta.rows;o.querySelector('.meta').innerHTML=meta(q.text)}});
+    if(s.parts.findIndex(q=>q.type===C)!==i)p.own=true;}
+   fit();save();
+  };
+  ta.ondblclick=()=>{const w=ta.value.slice(ta.selectionStart,ta.selectionEnd).replace(/[^A-Za-z']/g,'');if(w){$('word').value=w;rhyme()}};
+  up.onclick=()=>move(i,-1);dn.onclick=()=>move(i,1);
+  del.onclick=()=>{if(p.text.trim()&&!confirm('Remove this section and its words?'))return;s.parts.splice(i,1);save();render()};
+  box.appendChild(d);fit();
+ });
+}
+function move(i,d){const a=songs[cur].parts,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();render()}
+const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function asText(){
+ const s=songs[cur];let v=0;
+ return `${s.title||'Untitled'}\n(${s.genre})\n\n`+s.parts.map(p=>`[${p.type===V?'Verse '+(++v):p.type}]\n${p.text}`).join('\n\n');
+}
+
+/* ---------- rhymes ---------- */
+const LOCAL='night light right fight tight bright white sight,road load code toad rode showed slowed owed,heart start part apart art smart chart,home alone phone stone known grown own bone,town down brown crown gown frown,truck luck stuck buck duck struck,day way stay say play away gray pay,time line mine fine wine sign shine dime,rain train lane pain plain again chain remain,love above glove shove dove,girl world curl swirl pearl,back track black pack crack stack,long song strong gone along wrong,door more floor before four shore war,you true blue through new knew grew,me free see be tree key three,fire tire wire higher liar choir,dust rust trust just must bust,field healed steel wheel feel real deal,old gold cold hold told sold rolled,run sun gun one done fun won,gone dawn on drawn lawn,beer here year near clear fear dear,mind find kind blind behind signed,hand land stand sand band planned'.split(',').map(x=>x.split(' '));
+let seq=0;
+async function rhyme(){
+ const w=$('word').value.trim().toLowerCase();if(!w)return;
+ const out=$('results'),me=++seq;out.innerHTML='<p class="small">Searching…</p>';
+ const get=async rel=>{const r=await fetch(`https://api.datamuse.com/words?${rel}=${encodeURIComponent(w)}&md=s&max=60`);if(!r.ok)throw 0;return r.json()};
+ try{
+  const [a,b]=await Promise.all([get('rel_rhy'),get('rel_nry')]);
+  if(me!==seq)return;
+  out.innerHTML='';
+  list(out,'Rhymes',a);list(out,'Near rhymes',b);
+  if(!a.length&&!b.length)out.innerHTML='<p class="small">No rhymes found.</p>';
+ }catch(e){
+  if(me!==seq)return;
+  const t=tail(w);
+  const hit=LOCAL.find(f=>f.includes(w))||LOCAL.flat().filter(x=>tail(x)===t);
+  out.innerHTML='<p class="small">Offline: showing the short built-in list.</p>';
+  list(out,'Rhymes',hit.filter(x=>x!==w).map(x=>({word:x,numSyllables:syl(x)})));
+ }
+}
+function list(out,label,words){
+ const by={};words.forEach(x=>(by[x.numSyllables||syl(x.word)]??=[]).push(x.word));
+ if(!words.length)return;
+ out.insertAdjacentHTML('beforeend',`<h3>${label}</h3>`);
+ Object.keys(by).sort((a,b)=>a-b).forEach(n=>{
+  out.insertAdjacentHTML('beforeend',`<div class="small" style="margin:6px 0 4px">${n} syllable${n>1?'s':''}</div>`);
+  const d=document.createElement('div');d.className='words';
+  by[n].forEach(w=>{const b=document.createElement('button');b.textContent=w;b.title='Look up rhymes for this';b.onclick=()=>{$('word').value=w;rhyme()};d.appendChild(b)});
+  out.appendChild(d);
+ });
+}
+
+/* ---------- wire up ---------- */
+Object.keys(G).forEach(n=>{
+ const b=document.createElement('button');b.className='chip';b.textContent=n;b.onclick=()=>pickGenre(n);$('chips').appendChild(b);
+ $('genreList').insertAdjacentHTML('beforeend',`<option value="${n}">`);
+});
+$('addType').innerHTML=Object.keys(SEC).map(t=>`<option${t===V?' selected':''}>${t}</option>`).join('');
+$('addGenre').onclick=()=>{pickGenre($('genreIn').value);$('genreIn').value=''};
+$('genreIn').onkeydown=e=>{if(e.key==='Enter')$('addGenre').click()};
+$('formSel').onchange=showForm;
+$('useForm').onclick=()=>{
+ const s=songs[cur];
+ const pool={};s.parts.forEach(p=>{if(p.text.trim())(pool[p.type]??=[]).push(p)});
+ const used=new Set();
+ const parts=getG(genre).forms[$('formSel').value][1].map(t=>{
+  const q=pool[t]||[],p=q.find(x=>!used.has(x))||(t===C?q[0]:null);
+  if(p){used.add(p);return{...p}}
+  return{type:t,text:''};
+ });
+ Object.values(pool).flat().forEach(p=>{if(!used.has(p)&&!parts.some(x=>x.text===p.text))parts.push(p)});
+ s.parts=parts;save();render();
+};
+$('songTitle').oninput=e=>{songs[cur].title=e.target.value;$('songs').options[cur].textContent=e.target.value||'Untitled '+(cur+1);save()};
+$('songs').onchange=e=>{cur=+e.target.value;setGenre(songs[cur].genre);save();render()};
+$('newSong').onclick=()=>{songs.push(blank(genre));cur=songs.length-1;save();render()};
+$('delSong').onclick=()=>{if(!confirm('Delete this song?'))return;songs.splice(cur,1);if(!songs.length)songs=[blank(genre)];cur=0;setGenre(songs[0].genre);save();render()};
+$('addSec').onclick=()=>{songs[cur].parts.push({type:$('addType').value,text:''});save();render()};
+$('copyBtn').onclick=async e=>{
+ const t=asText();
+ try{await navigator.clipboard.writeText(t)}catch(x){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+ e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy',1200);
+};
+$('saveTxt').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([asText()],{type:'text/plain'}));
+ a.download=(songs[cur].title||'song').replace(/[^\w ]/g,'')+'.txt';a.click();
+};
+$('printBtn').onclick=()=>{
+ const w=window.open('','_blank');if(!w)return;
+ w.document.write(`<pre style="font:15px Georgia,serif;white-space:pre-wrap">${esc(asText())}</pre>`);w.document.close();w.print();
+};
+$('find').onclick=rhyme;
+$('word').onkeydown=e=>{if(e.key==='Enter')rhyme()};
+
+if(!songs.length)songs=[blank('Country')];
+if(!songs[cur])cur=0;
+setGenre(songs[cur].genre);render();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
